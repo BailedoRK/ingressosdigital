@@ -1,0 +1,310 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>ADM • Bilheteria Online</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#0e0f13;--panel:#16181f;--soft:#1b1f2b;--line:#242a3a;--text:#e9edf1;--muted:#9aa5b1;
+  --p1:#7c5cff;--p2:#4e7dff;--ok:#2dd4bf;--warn:#ffb020;--danger:#ef6464;--radius:14px;
+}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{margin:0;background:linear-gradient(180deg,#0d0f14 0,#0e0f13 100%);color:var(--text);font-family:"Inter",system-ui,-apple-system,Segoe UI,Roboto,Ubuntu,"Helvetica Neue",Arial}
+.wrap{max-width:1200px;margin:28px auto;padding:0 16px 60px}
+header{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px}
+h1{margin:0;font-size:clamp(20px,3vw,28px);font-weight:800;background:linear-gradient(90deg,var(--p1),#8f85ff,var(--p2));-webkit-background-clip:text;background-clip:text;color:transparent}
+.card{background:linear-gradient(180deg,var(--panel),#141720 50%,var(--panel));border:1px solid var(--line);border-radius:var(--radius);padding:16px;box-shadow:0 10px 30px rgba(0,0,0,.35)}
+.tabs{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0 14px}
+.tab{padding:10px 14px;border-radius:10px;border:1px solid var(--line);background:#1a1f2b;color:#dbe3ff;cursor:pointer}
+.tab.active{background:linear-gradient(135deg,var(--p1),var(--p2));border-color:transparent}
+.pane{display:none}
+.pane.active{display:block}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.btn{display:inline-flex;align-items:center;gap:8px;padding:10px 14px;border:0;border-radius:10px;color:#fff;font-weight:700;cursor:pointer;box-shadow:0 8px 24px rgba(124,92,255,.35);background:linear-gradient(135deg,var(--p1),var(--p2))}
+.btn.secondary{background:linear-gradient(180deg,#2b3345,#22293a);color:#e6ebff}
+.btn.ghost{background:linear-gradient(180deg,#242a3a,#1d2333);color:#d9e7ff}
+.btn.danger{background:linear-gradient(180deg,#7b2b2b,#651f1f)}
+.btn.ok{background:linear-gradient(180deg,#19c58b,#12a97a)}
+.muted{color:var(--muted);font-size:12px}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:10px 0}
+.stat{background:#12141b;border:1px solid var(--line);border-radius:12px;padding:12px}
+.stat .k{font-size:12px;color:var(--muted)}
+.stat .v{margin-top:4px;font-weight:800;font-size:22px}
+.table{width:100%;border-collapse:collapse}
+.table th,.table td{border-bottom:1px solid var(--line);padding:10px;text-align:left}
+.table th{background:#151a24}
+.badge{display:inline-block;padding:2px 8px;border-radius:999px;background:#1e263c;border:1px solid #2b3150;color:#bcd3ff;font-size:12px}
+.badge.ok{background:#0f1d1a;border-color:#1b6d56;color:#9debd6}
+.badge.warn{background:#241a0c;border-color:#8a5a16;color:#ffd188}
+.search{display:flex;gap:8px;align-items:center;margin-bottom:8px}
+input[type=text]{background:var(--soft);border:1px solid var(--line);border-radius:10px;padding:10px 12px;color:var(--text);min-width:260px}
+footer{margin-top:16px;color:var(--muted);font-size:12px}
+@media (max-width:960px){.stats{grid-template-columns:1fr 1fr}}
+@media (max-width:600px){.stats{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>Painel Administrativo — Bilheteria Online</h1>
+    <div class="row">
+      <a class="btn ghost" href="../" target="_blank" rel="noopener">Abrir site</a>
+      <button id="btnResetDemo" class="btn secondary">Popular dados de teste</button>
+    </div>
+  </header>
+
+  <div class="card">
+    <div class="tabs">
+      <button class="tab active" data-tab="dash">Dashboard</button>
+      <button class="tab" data-tab="regs">Registros</button>
+      <button class="tab" data-tab="pay">Pagamentos</button>
+    </div>
+
+    <!-- DASHBOARD -->
+    <section id="dash" class="pane active">
+      <div class="stats">
+        <div class="stat"><div class="k">Vendas (registros)</div><div id="dCount" class="v">0</div></div>
+        <div class="stat"><div class="k">Faturamento bruto</div><div id="dGross" class="v">R$ 0,00</div></div>
+        <div class="stat"><div class="k">Confirmado (pago)</div><div id="dPaid" class="v">R$ 0,00</div></div>
+        <div class="stat"><div class="k">Pendente</div><div id="dPending" class="v">R$ 0,00</div></div>
+      </div>
+      <div class="row">
+        <button id="btnDashRefresh" class="btn">Atualizar</button>
+        <span class="muted">Os valores são calculados a partir do <code>localStorage</code> deste navegador.</span>
+      </div>
+    </section>
+
+    <!-- REGISTROS -->
+    <section id="regs" class="pane">
+      <div class="search">
+        <input id="q" type="text" placeholder="Buscar por nome, WhatsApp ou TxID…"/>
+        <button id="btnExport" class="btn secondary">Exportar CSV</button>
+        <button id="btnClear" class="btn danger">Apagar tudo</button>
+        <span class="muted">Somente neste navegador.</span>
+      </div>
+      <div style="overflow:auto">
+        <table class="table" id="tblRegs">
+          <thead>
+            <tr>
+              <th>Data/Hora</th><th>Comprador</th><th>WhatsApp</th><th>Acompanhantes</th>
+              <th>M</th><th>F</th><th>Total</th><th>Cupom</th><th>TxID</th><th>Status</th>
+            </tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- PAGAMENTOS -->
+    <section id="pay" class="pane">
+      <p class="muted" style="margin-top:0">Confirme pagamentos. O Dashboard soma **apenas os marcados como PAGO**.</p>
+      <div style="overflow:auto">
+        <table class="table" id="tblPay">
+          <thead>
+            <tr>
+              <th>Data/Hora</th><th>Comprador</th><th>Total</th><th>Cupom</th><th>TxID</th><th>Status</th><th>Ações</th>
+            </tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </section>
+  </div>
+
+  <footer>Versão localStorage • Chave: <code>rk_bilhetes_vendas_v1</code></footer>
+</div>
+
+<script>
+/* ======== Config / Storage ======== */
+const DB_KEY = 'rk_bilhetes_vendas_v1';
+
+/** Exemplo de estrutura esperada por registro:
+ * {
+ *   ts: "2025-10-23T23:59:22.000Z",
+ *   nome: "Comprador",
+ *   whats: "+5581999xxxxxx",
+ *   qM: 1, qF: 2, total: 55,
+ *   cupom: "PRIMEIRO LOTE",
+ *   txid: "RK1699999",
+ *   companions: [ {nome:"Fulano", whats:"+5581..."} ],
+ *   status: "pendente" | "pago"
+ * }
+ */
+
+const BRL = n => Number(n||0).toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
+const fmtDate = iso => { const d=new Date(iso); return isNaN(d)? iso : d.toLocaleDateString('pt-BR')+' '+d.toLocaleTimeString('pt-BR'); };
+
+function loadRows(){
+  try{
+    const arr = JSON.parse(localStorage.getItem(DB_KEY)||'[]');
+    // Migração: garante campos
+    arr.forEach(r=>{
+      if(!Array.isArray(r.companions)) r.companions = [];
+      if(!r.status) r.status = 'pendente';
+    });
+    return arr;
+  }catch(e){ return []; }
+}
+function saveRows(rows){ localStorage.setItem(DB_KEY, JSON.stringify(rows||[])); }
+
+/* ======== Dashboard ======== */
+function calcTotals(rows){
+  const gross = rows.reduce((a,b)=>a+Number(b.total||0),0);
+  const paid  = rows.filter(r=>(r.status||'')==='pago').reduce((a,b)=>a+Number(b.total||0),0);
+  return {count:rows.length, gross, paid, pending:gross-paid};
+}
+function renderDash(){
+  const rows = loadRows();
+  const t = calcTotals(rows);
+  document.getElementById('dCount').textContent = String(t.count);
+  document.getElementById('dGross').textContent = BRL(t.gross);
+  document.getElementById('dPaid').textContent  = BRL(t.paid);
+  document.getElementById('dPending').textContent = BRL(t.pending);
+}
+
+/* ======== Registros ======== */
+let REG_CACHE = [];
+function renderRegs(filter=''){
+  const tbody = document.querySelector('#tblRegs tbody');
+  const q = (filter||'').trim().toLowerCase();
+  const rows = (REG_CACHE||[]).filter(r=>{
+    if(!q) return true;
+    return [r.nome, r.whats, r.txid].some(v => (v||'').toString().toLowerCase().includes(q));
+  });
+  tbody.innerHTML='';
+  if(!rows.length){
+    tbody.innerHTML = '<tr><td colspan="10" style="color:#9aa5b1;text-align:center">Sem registros.</td></tr>';
+    return;
+  }
+  rows.forEach(r=>{
+    const acomp = (r.companions||[]).map(c=>`${c.nome||'-'} / ${c.whats||'-'}`).join('<br>');
+    const tr = document.createElement('tr');
+    tr.innerHTML = `
+      <td>${fmtDate(r.ts)}</td>
+      <td>${r.nome||''}</td>
+      <td>${r.whats||''}</td>
+      <td>${acomp||'-'}</td>
+      <td>${r.qM||0}</td>
+      <td>${r.qF||0}</td>
+      <td>${BRL(r.total||0)}</td>
+      <td>${r.cupom||''}</td>
+      <td>${r.txid||''}</td>
+      <td>${r.status==='pago' ? '<span class="badge ok">PAGO</span>' : '<span class="badge">PENDENTE</span>'}</td>`;
+    tbody.appendChild(tr);
+  });
+}
+function exportCSV(rows){
+  const header=['data_hora','comprador','whatsapp','acompanham','qtd_m','qtd_f','total','cupom','txid','status'];
+  const lines=[header.join(',')].concat(rows.map(r=>{
+    const acomp=(r.companions||[]).map(c=>`${(c.nome||'').replaceAll('"','""')} (${c.whats||''})`).join(' | ');
+    return [
+      fmtDate(r.ts).replaceAll(',',' '),
+      `"${(r.nome||'').replaceAll('"','""')}"`,
+      r.whats||'',
+      `"${acomp}"`,
+      r.qM||0, r.qF||0,
+      Number(r.total||0).toFixed(2).replace('.',','),
+      `"${(r.cupom||'').replaceAll('"','""')}"`,
+      `"${(r.txid||'').replaceAll('"','""')}"`,
+      r.status||'pendente'
+    ].join(',');
+  }));
+  const blob=new Blob([lines.join('\n')],{type:'text/csv;charset=utf-8'});
+  const url=URL.createObjectURL(blob);
+  const a=document.createElement('a'); a.href=url; a.download='vendas-local.csv'; document.body.appendChild(a); a.click(); a.remove(); URL.revokeObjectURL(url);
+}
+
+/* ======== Pagamentos ======== */
+function renderPay(){
+  const tbody = document.querySelector('#tblPay tbody');
+  const rows = REG_CACHE||[];
+  tbody.innerHTML='';
+  if(!rows.length){
+    tbody.innerHTML = '<tr><td colspan="7" style="color:#9aa5b1;text-align:center">Sem registros.</td></tr>';
+    return;
+  }
+  rows.forEach((r,i)=>{
+    const tr=document.createElement('tr');
+    tr.innerHTML=`
+      <td>${fmtDate(r.ts)}</td>
+      <td>${r.nome||''}</td>
+      <td>${BRL(r.total||0)}</td>
+      <td>${r.cupom||''}</td>
+      <td>${r.txid||''}</td>
+      <td>${r.status==='pago' ? '<span class="badge ok">PAGO</span>' : '<span class="badge">PENDENTE</span>'}</td>
+      <td>
+        <button class="btn ok" data-act="pago" data-idx="${i}" ${r.status==='pago'?'disabled':''}>Confirmar PAGO</button>
+        <button class="btn secondary" data-act="pendente" data-idx="${i}" ${r.status!=='pago'?'disabled':''}>Marcar PENDENTE</button>
+      </td>`;
+    tbody.appendChild(tr);
+  });
+}
+document.getElementById('tblPay').addEventListener('click',(e)=>{
+  const act=e.target?.dataset?.act; const idx=Number(e.target?.dataset?.idx);
+  if(!act || Number.isNaN(idx)) return;
+  const rows = loadRows();
+  if(!rows[idx]) return;
+  rows[idx].status = act; // 'pago' ou 'pendente'
+  saveRows(rows);
+  REG_CACHE = rows;
+  renderPay();
+  renderDash();
+});
+
+/* ======== UI bindings ======== */
+document.querySelectorAll('.tab').forEach(btn=>{
+  btn.addEventListener('click',()=>{
+    document.querySelectorAll('.tab').forEach(b=>b.classList.remove('active'));
+    btn.classList.add('active');
+    const tab = btn.dataset.tab;
+    document.querySelectorAll('.pane').forEach(p=>p.classList.remove('active'));
+    document.getElementById(tab).classList.add('active');
+    if(tab==='regs') renderRegs(document.getElementById('q').value);
+    if(tab==='pay')  renderPay();
+  });
+});
+
+document.getElementById('btnDashRefresh').addEventListener('click',()=>{
+  REG_CACHE = loadRows();
+  renderDash();
+});
+
+document.getElementById('q').addEventListener('input', (e)=> renderRegs(e.target.value) );
+
+document.getElementById('btnExport').addEventListener('click',()=> exportCSV(REG_CACHE||[]) );
+
+document.getElementById('btnClear').addEventListener('click',()=>{
+  if(confirm('Apagar TODOS os registros deste navegador?')){
+    localStorage.removeItem(DB_KEY);
+    REG_CACHE = [];
+    renderDash(); renderRegs(); renderPay();
+  }
+});
+
+/* ======== Dados de teste (opcional) ======== */
+document.getElementById('btnResetDemo').addEventListener('click',()=>{
+  if(!confirm('Gerar dados de teste? Isso substitui os registros atuais deste navegador.')) return;
+  const now = Date.now();
+  const demo = [
+    {ts:new Date(now-86400000).toISOString(),nome:'João Silva',whats:'+5581999000111',qM:1,qF:1,total:35,cupom:'',txid:'RK'+(now-1),companions:[{nome:'Maria',whats:'+5581999000222'}],status:'pago'},
+    {ts:new Date(now-43200000).toISOString(),nome:'Ana Lima',whats:'+5581988880000',qM:2,qF:0,total:50,cupom:'PRIMEIRO LOTE',txid:'RK'+(now-2),companions:[],status:'pendente'},
+    {ts:new Date(now-7200000).toISOString(),nome:'Carlos Souza',whats:'+558197770000',qM:0,qF:2,total:30,cupom:'',txid:'RK'+(now-3),companions:[{nome:'Bia',whats:'+5581999556677'}],status:'pago'}
+  ];
+  saveRows(demo);
+  REG_CACHE = loadRows();
+  renderDash(); renderRegs(); renderPay();
+});
+
+/* ======== Bootstrap ======== */
+(function init(){
+  REG_CACHE = loadRows();
+  renderDash();
+  renderRegs();
+  renderPay();
+})();
+</script>
+</body>
+</html>
